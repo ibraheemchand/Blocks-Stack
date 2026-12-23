@@ -25,7 +25,8 @@
   /* Screens sit over the canvas; only their buttons take taps */
   .screen {
     position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-    padding: var(--top) 24px var(--bottom); text-align: center; pointer-events: none;
+    padding: var(--top) max(24px, env(safe-area-inset-right)) var(--bottom) max(24px, env(safe-area-inset-left));
+    text-align: center; pointer-events: none;
   }
   .screen button { pointer-events: auto; }
   .actions { margin-top: auto; width: 100%; max-width: 300px; display: grid; gap: 16px; }
@@ -63,7 +64,8 @@
 
   /* Pause and settings */
   dialog {
-    margin: auto; width: min(340px, calc(100vw - 40px)); max-height: calc(100dvh - 32px); overflow: auto;
+    margin: auto; width: min(340px, calc(100vw - 40px)); overflow: auto;
+    max-height: calc(100dvh - 2 * max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
     padding: 24px; border: 0; border-radius: 24px; color: var(--navy); background: #fff;
   }
   dialog::backdrop { background: rgba(10, 22, 44, .6); }
@@ -217,6 +219,25 @@ function tone(freq, length, type = 'sine', volume = 0.15) {
 }
 function buzz(ms) { if (vibrationOn && navigator.vibrate) navigator.vibrate(ms); }
 
+// ---- Android app ----
+// Capacitor adds these inside the app. In a browser they are undefined and get skipped.
+const app = window.Capacitor?.Plugins?.App, bars = window.Capacitor?.Plugins?.SystemBars;
+let barStyle = 'LIGHT';     // LIGHT means dark icons. Must match capacitor.config.json
+function syncBars() {
+  const style = skyNow().ink === '#ffffff' ? 'DARK' : 'LIGHT';
+  if (style !== barStyle) bars?.setStyle({ style: barStyle = style });
+}
+function goBack() {
+  if (menu.open) menu.close();              // resumes the game, or closes Settings
+  else if (state === 'home') app.exitApp();
+  else if (state === 'over') goHome();
+  else openMenu();
+}
+function leave() {                          // the game went to the background
+  if (state === 'play' || state === 'paused') openMenu();
+  audio?.suspend();                         // the next tone() starts it again
+}
+
 // ---- Game rules ----
 function reset() {
   tower = [{ x: 0, z: 0, w: BASE_SIZE, d: BASE_SIZE, level: 0 }];
@@ -242,8 +263,9 @@ function spawn() {
   current[axis] = -TRAVEL;
 }
 
+const tooSoon = () => state === 'over' && performance.now() - overAt < 450;   // a leftover fast tap
 function start() {
-  if (state === 'over' && performance.now() - overAt < 450) return;   // ignore a leftover fast tap
+  if (tooSoon()) return;
   reset();
   spawn();
   $('callout').getAnimations().forEach(a => a.cancel());
@@ -320,6 +342,7 @@ function render() {
   $('sound').setAttribute('aria-checked', soundOn);
   $('vibration').setAttribute('aria-checked', vibrationOn);
   document.documentElement.style.setProperty('--ink', skyNow().ink);
+  syncBars();
 }
 
 function callout(text) {
@@ -336,8 +359,8 @@ function callout(text) {
 }
 
 function openMenu() {
-  const playing = state === 'play';
-  if (menu.open || (!playing && state !== 'home')) return;
+  if (menu.open || state === 'over') return;
+  const playing = state !== 'home';
   if (playing) setState('paused');
   $('menuTitle').textContent = playing ? 'Paused' : 'Settings';
   $('resume').textContent = playing ? 'Resume' : 'Done';
@@ -345,12 +368,16 @@ function openMenu() {
   menu.showModal();
   $('resume').focus({ focusVisible: false });
 }
-// Covers the Resume button, Escape and the Android back button
-menu.addEventListener('close', () => { if (state === 'paused') setState('play'); });
+// Covers the Resume button, Escape and goBack(). The event arrives a moment after the menu closes
+menu.addEventListener('close', () => {
+  if (menu.open) return;                    // opened again in that moment
+  if (state === 'paused') setState('play');
+  if (state === 'play') document.activeElement?.blur();   // focus went back to Pause, but Space must drop a block
+});
 
 $('play').addEventListener('click', start);
 $('again').addEventListener('click', start);
-$('overHome').addEventListener('click', goHome);
+$('overHome').addEventListener('click', () => { if (!tooSoon()) goHome(); });
 $('settings').addEventListener('click', openMenu);
 $('pause').addEventListener('click', openMenu);
 $('resume').addEventListener('click', () => menu.close());
@@ -371,7 +398,7 @@ $('vibration').addEventListener('click', () => {
 
 canvas.addEventListener('pointerdown', e => { if (e.isPrimary && state === 'play') drop(); });
 document.addEventListener('keydown', e => {
-  if (e.repeat || menu.open || e.target.closest('button')) return;
+  if (e.repeat || menu.open || state === 'paused' || e.target.closest('button')) return;
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     state === 'play' ? drop() : start();
@@ -380,7 +407,9 @@ document.addEventListener('keydown', e => {
     openMenu();
   }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') openMenu(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+app?.addListener('backButton', goBack);
+app?.addListener('pause', leave);
 
 // ---- Movement ----
 function step(dt) {
@@ -443,12 +472,12 @@ function drawBlock(b, y = b.level * BLOCK_H, height = BLOCK_H) {
 const CLOUDS = [[0.1, 0.36, 1], [0.86, 0.5, 0.8], [0.2, 0.74, 0.7], [0.92, 0.95, 1.1]];
 function drawClouds() {
   ctx.fillStyle = css(cloudColor);
-  const span = H * 1.3;
+  const span = H * 1.3, bar = ctx.roundRect ? 'roundRect' : 'rect';   // old phones have no roundRect
   for (const [cx, cy, size] of CLOUDS) {
     const s = size * scale, x = cx * W, y = (cy * H + camera * scale * 0.35) % span - H * 0.1;
     ctx.beginPath();
-    ctx.roundRect(x - 50 * s, y, 100 * s, 24 * s, 12 * s);
-    ctx.roundRect(x - 26 * s, y - 17 * s, 54 * s, 36 * s, 17 * s);
+    ctx[bar](x - 50 * s, y, 100 * s, 24 * s, 12 * s);
+    ctx[bar](x - 26 * s, y - 17 * s, 54 * s, 36 * s, 17 * s);
     ctx.fill();
   }
 }
