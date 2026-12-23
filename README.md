@@ -1,0 +1,58 @@
+# Block Stack
+
+A one-tap stacking game. It runs in a browser and as an Android app.
+
+The whole game is one file: `index.html`. That is the only copy to edit.
+
+## Play in a browser
+
+Double-click `index.html`. Nothing needs to be installed.
+
+## Run the tests
+
+You need [Node.js](https://nodejs.org) 24 or newer (this project uses 26). In a terminal, in this folder:
+
+```
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The first two commands are only needed once. Get the project with Git or GitHub Desktop, not with "Download ZIP": one test needs Git.
+
+`npm ci` may warn about 5 vulnerabilities. They are in a build tool, not in the app. Don't run `npm audit fix --force`, because it installs a very old version.
+
+## Get the Android app
+
+**Easiest: let GitHub build it.** Every pull request does this by itself.
+
+1. On GitHub, open the **Actions** tab and choose the newest **Test and build APK** run with a green tick.
+2. At the bottom, download **block-stack-debug-apk** and unzip it.
+3. Copy `app-debug.apk` to your phone and open it. Android asks you to allow installing from this source.
+
+If Android refuses to install a newer build over an older one, uninstall the old app first. This deletes your best score.
+
+**On your own computer:** install [Android Studio](https://developer.android.com/studio), then run:
+
+```
+npm ci
+npm run sync
+npx cap open android
+```
+
+Press the green Run button in Android Studio. Run `npm run sync` again each time you change `index.html`.
+
+## Change the icon
+
+Edit `assets/icon.svg`, then run `npm run icons`.
+
+## Change the app ID
+
+`com.blockstack.game` is a placeholder. Choose your own ID **before** publishing, because it can never be changed afterwards. Replace it in all of these places:
+
+1. `capacitor.config.json`: `appId`
+2. `android/app/build.gradle`: `namespace` and `applicationId`
+3. `android/app/src/main/res/values/strings.xml`: `package_name` and `custom_url_scheme`
+4. `android/app/src/main/java/com/blockstack/game/MainActivity.java`: the `package` line at the top. Then move the file so its folders match the new ID. For `com.example.stack` that is `java/com/example/stack/`.
+
+Then run `npm run sync`.

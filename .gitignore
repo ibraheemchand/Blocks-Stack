@@ -1,0 +1,18 @@
+# Installed packages and generated files
+node_modules/
+www/
+test-results/
+playwright-report/
+
+# Built apps
+*.apk
+*.aab
+
+# Never share these: signing files and passwords
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.env*
+
+.DS_Store

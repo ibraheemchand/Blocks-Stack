@@ -1,0 +1,12 @@
+{
+  "appId": "com.blockstack.game",
+  "appName": "Block Stack",
+  "webDir": "www",
+  "backgroundColor": "#bfe5f5",
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
