@@ -1,6 +1,6 @@
 {
-  "appId": "com.blockstack.game",
-  "appName": "Block Stack",
+  "appId": "com.bloxivo.game",
+  "appName": "Bloxivo",
   "webDir": "www",
   "backgroundColor": "#bfe5f5",
   "plugins": {

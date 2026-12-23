@@ -10,14 +10,14 @@ const config = () => JSON.parse(read('capacitor.config.json'));
 
 // The ID itself may change before publishing (see README), but every place must then change together
 test('name and ID are the same everywhere', () => {
-  expect(config()).toMatchObject({ appName: 'Block Stack', webDir: 'www' });
+  expect(config()).toMatchObject({ appName: 'Bloxivo', webDir: 'www' });
   const id = config().appId, java = 'android/app/src/main/java';
   expect(id).toMatch(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
   const gradle = read('android/app/build.gradle'), strings = read(`${res}/values/strings.xml`);
   expect(gradle).toContain(`namespace = "${id}"`);
   expect(gradle).toContain(`applicationId "${id}"`);
-  expect(strings).toContain('<string name="app_name">Block Stack</string>');
-  expect(strings).toContain('<string name="title_activity_main">Block Stack</string>');
+  expect(strings).toContain('<string name="app_name">Bloxivo</string>');
+  expect(strings).toContain('<string name="title_activity_main">Bloxivo</string>');
   expect(strings).toContain(`<string name="package_name">${id}</string>`);
   expect(strings).toContain(`<string name="custom_url_scheme">${id}</string>`);
   const code = readdirSync(java, { recursive: true }).filter(f => f.endsWith('.java')).map(f => f.replaceAll('\\', '/'));
@@ -105,7 +105,7 @@ test('the signing key and password only come from GitHub secrets', () => {
 test('GitHub Actions runs the tests and uploads the APK', () => {
   const steps = read('.github/workflows/android.yml');
   expect(steps).toMatch(/^on:\n  pull_request:\n  workflow_dispatch:\n/m);
-  const order = ['npm ci', 'npm test', 'gradlew assembleDebug', 'name: block-stack-debug-apk'].map(s => steps.indexOf(s));
+  const order = ['npm ci', 'npm test', 'gradlew assembleDebug', 'name: bloxivo-debug-apk'].map(s => steps.indexOf(s));
   expect(Math.min(...order)).toBeGreaterThan(-1);
   expect(order).toEqual([...order].sort((a, b) => a - b));
 });

@@ -1,4 +1,4 @@
-# Makes the permanent signing key for Block Stack, outside this project, and copies it for GitHub.
+# Makes the permanent signing key for Bloxivo (first called Block Stack), outside this project, and copies it for GitHub.
 # Safe to run again: it never replaces an existing key, it only copies it again.
 param([string]$Folder = (Join-Path $HOME 'BlockStack-signing'))
 $ErrorActionPreference = 'Stop'
