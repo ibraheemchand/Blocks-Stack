@@ -76,11 +76,11 @@ Edit `assets/icon.svg`, then run `npm run icons`.
 
 ## Change the app ID
 
-The app ID is `com.bloxivo.game`. Players don't normally see it, so it does not need to match the name. Don't change it after releasing: Android would treat the game as a new app, and players would lose their coins and best score. To change it before that, choose your own ID. Replace it in all of these places:
+The app ID is `com.blocksstack.game`. Don't change it after releasing: Android would treat the game as a new app, and players would lose their coins and best score. To change it before that, choose your own ID. Replace it in all of these places:
 
 1. `capacitor.config.json`: `appId`
 2. `android/app/build.gradle`: `namespace` and `applicationId`
 3. `android/app/src/main/res/values/strings.xml`: `package_name` and `custom_url_scheme`
-4. `android/app/src/main/java/com/bloxivo/game/MainActivity.java`: the `package` line at the top. Then move the file so its folders match the new ID. For `com.example.stack` that is `java/com/example/stack/`.
+4. `android/app/src/main/java/com/blocksstack/game/MainActivity.java`: the `package` line at the top. Then move the file so its folders match the new ID. For `com.example.stack` that is `java/com/example/stack/`.
 
 Then run `npm run sync`.

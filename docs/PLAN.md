@@ -1,6 +1,6 @@
 # Plan: Block Stack as an Android app
 
-This is the plan for version 1.0. The game was renamed **Blocks Stack** in version 1.1, and its app ID is now `com.bloxivo.game`.
+This is the plan for version 1.0. The game was renamed **Blocks Stack** in version 1.1, and its app ID is now `com.blocksstack.game`.
 
 ## Where the rules come from
 
