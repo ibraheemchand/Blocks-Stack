@@ -42,8 +42,10 @@ jobs:
           perms=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions "$apk")
           echo "$perms"
           grep -q 'android.permission.VIBRATE' <<< "$perms"
-          if grep -q 'android.permission.INTERNET' <<< "$perms"; then
-            echo "::error::The app must not ask for the INTERNET permission"
+          # AndroidX adds the second one. It is private to this app and gives no access to anything
+          extra=$(grep '^uses-permission' <<< "$perms" | grep -v -e "'android.permission.VIBRATE'" -e "\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" || true)
+          if [ -n "$extra" ]; then
+            echo "::error::The app asks for a permission it does not need: $extra"
             exit 1
           fi
 

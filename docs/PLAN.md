@@ -98,6 +98,7 @@ Changes needed only for the app: sound is stopped in the background, text size i
 - No Android SDK can be installed in the cloud environment. The APK is built only in GitHub Actions.
 - Tests use desktop Chromium, not a real phone.
 - Phones with an Android web engine older than version 87 may look wrong. Updating "Android System WebView" fixes this.
+- With a web engine older than version 140, the status bar area stays light blue, so its white icons are hard to read at night (from 30 points). The same update fixes this.
 - A tablet may still ignore portrait if the user changes its display settings. Small floating windows can also have other shapes.
 - Debug APKs from different builds can have different signatures. You may need to uninstall the old one first, which deletes the best score.
 - `com.blockstack.game` is a placeholder. Change it before publishing. It cannot be changed afterwards.

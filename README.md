@@ -18,7 +18,9 @@ npx playwright install chromium
 npm test
 ```
 
-The first two commands are only needed once.
+The first two commands are only needed once. Get the project with Git or GitHub Desktop, not with "Download ZIP": one test needs Git.
+
+`npm ci` may warn about 5 vulnerabilities. They are in a build tool, not in the app. Don't run `npm audit fix --force`, because it installs a very old version.
 
 ## Get the Android app
 

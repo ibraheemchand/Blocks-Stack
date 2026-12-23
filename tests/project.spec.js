@@ -8,15 +8,21 @@ const res = 'android/app/src/main/res';
 const manifest = () => read('android/app/src/main/AndroidManifest.xml').replace(/<!--.*?-->/gs, '');
 const config = () => JSON.parse(read('capacitor.config.json'));
 
+// The ID itself may change before publishing (see README), but every place must then change together
 test('name and ID are the same everywhere', () => {
-  expect(config()).toMatchObject({ appId: 'com.blockstack.game', appName: 'Block Stack', webDir: 'www' });
+  expect(config()).toMatchObject({ appName: 'Block Stack', webDir: 'www' });
+  const id = config().appId, java = 'android/app/src/main/java';
+  expect(id).toMatch(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
   const gradle = read('android/app/build.gradle'), strings = read(`${res}/values/strings.xml`);
-  expect(gradle).toMatch(/namespace = "com\.blockstack\.game"/);
-  expect(gradle).toMatch(/applicationId "com\.blockstack\.game"/);
+  expect(gradle).toContain(`namespace = "${id}"`);
+  expect(gradle).toContain(`applicationId "${id}"`);
   expect(strings).toContain('<string name="app_name">Block Stack</string>');
   expect(strings).toContain('<string name="title_activity_main">Block Stack</string>');
-  expect(strings).toContain('<string name="package_name">com.blockstack.game</string>');
-  expect(read('android/app/src/main/java/com/blockstack/game/MainActivity.java')).toMatch(/^package com\.blockstack\.game;/);
+  expect(strings).toContain(`<string name="package_name">${id}</string>`);
+  expect(strings).toContain(`<string name="custom_url_scheme">${id}</string>`);
+  const code = readdirSync(java, { recursive: true }).filter(f => f.endsWith('.java'));
+  expect(code).toEqual([`${id.replaceAll('.', '/')}/MainActivity.java`]);
+  expect(read(`${java}/${code[0]}`)).toMatch(new RegExp(`^package ${id.replaceAll('.', '\\.')};`));
 });
 
 test('portrait only', () => {
