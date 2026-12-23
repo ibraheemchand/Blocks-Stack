@@ -49,6 +49,17 @@ jobs:
             exit 1
           fi
 
+      # Proves that release signing works, with a key that is thrown away. The real key is only in release.yml
+      - name: Check release signing with a throwaway key
+        env:
+          SIGNING_KEY_FILE: ${{ runner.temp }}/throwaway.jks
+          SIGNING_PASSWORD: throwaway
+        run: |
+          keytool -genkeypair -keystore "$SIGNING_KEY_FILE" -storetype PKCS12 -storepass "$SIGNING_PASSWORD" \
+            -alias block-stack -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway"
+          (cd android && ./gradlew assembleRelease)
+          bash scripts/check-release.sh android/app/build/outputs/apk/release/app-release.apk "CN=Throwaway"
+
       # 3. Make the APK downloadable from the run page
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
