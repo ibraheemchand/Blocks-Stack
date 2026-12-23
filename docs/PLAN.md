@@ -1,5 +1,7 @@
 # Plan: Block Stack as an Android app
 
+This is the plan for version 1.0. The game was renamed **Blocks Stack** in version 1.1, and its app ID is now `com.blocksstack.game`.
+
 ## Where the rules come from
 
 The first request mentioned a file called PROMPT.md. **It does not exist**, and nobody has read it. The rules below come from the original `index.html` and the owner's request.

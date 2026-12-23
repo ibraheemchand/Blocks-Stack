@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.blockstack.game"
+    namespace = "com.blocksstack.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.blockstack.game"
+        applicationId "com.blocksstack.game"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 2
         versionName "1.1"

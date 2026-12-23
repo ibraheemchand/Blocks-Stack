@@ -1,6 +1,6 @@
 {
-  "appId": "com.blockstack.game",
-  "appName": "Block Stack",
+  "appId": "com.blocksstack.game",
+  "appName": "Blocks Stack",
   "webDir": "www",
   "backgroundColor": "#bfe5f5",
   "plugins": {

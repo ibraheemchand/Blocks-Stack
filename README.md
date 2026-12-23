@@ -1,4 +1,4 @@
-# Block Stack
+# Blocks Stack
 
 A one-tap stacking game. It runs in a browser and as an Android app.
 
@@ -31,7 +31,7 @@ The first two commands are only needed once. Get the project with Git or GitHub 
 **Easiest: let GitHub build it.** Every pull request does this by itself.
 
 1. On GitHub, open the **Actions** tab and choose the newest **Test and build APK** run with a green tick.
-2. At the bottom, download **block-stack-debug-apk** and unzip it.
+2. At the bottom, download **blocks-stack-debug-apk** and unzip it.
 3. Copy `app-debug.apk` to your phone and open it. Android asks you to allow installing from this source.
 
 If Android refuses to install a newer build over an older one, uninstall the old app first. This deletes your best score.
@@ -66,9 +66,9 @@ Release builds are signed with one permanent key. Android only installs an updat
 
 1. In `android/app/build.gradle`, raise `versionCode` by 1 and change `versionName`. Merge that into `main`.
 2. On GitHub, open **Actions > Build signed release > Run workflow**, and keep the branch on `main`.
-3. Download **block-stack-release-apk** from the finished run, try it on a phone, then attach it to a new GitHub release.
+3. Download **blocks-stack-release-apk** from the finished run, try it on a phone, then attach it to a new GitHub release.
 
-The test build (`block-stack-debug-apk`) and version 1.0 use other keys. Uninstall them before installing a signed release.
+The test build (`blocks-stack-debug-apk`) uses another key, so uninstall it before installing a signed release. Version 1.0 was called Block Stack and is a separate app: it stays installed next to Blocks Stack, and its best score does not move over.
 
 ## Change the icon
 
@@ -76,11 +76,11 @@ Edit `assets/icon.svg`, then run `npm run icons`.
 
 ## Change the app ID
 
-`com.blockstack.game` is a placeholder. Choose your own ID **before** publishing, because it can never be changed afterwards. Replace it in all of these places:
+The app ID is `com.blocksstack.game`. Don't change it after releasing: Android would treat the game as a new app, and players would lose their coins and best score. To change it before that, choose your own ID. Replace it in all of these places:
 
 1. `capacitor.config.json`: `appId`
 2. `android/app/build.gradle`: `namespace` and `applicationId`
 3. `android/app/src/main/res/values/strings.xml`: `package_name` and `custom_url_scheme`
-4. `android/app/src/main/java/com/blockstack/game/MainActivity.java`: the `package` line at the top. Then move the file so its folders match the new ID. For `com.example.stack` that is `java/com/example/stack/`.
+4. `android/app/src/main/java/com/blocksstack/game/MainActivity.java`: the `package` line at the top. Then move the file so its folders match the new ID. For `com.example.stack` that is `java/com/example/stack/`.
 
 Then run `npm run sync`.

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Block Stack</string>
-    <string name="title_activity_main">Block Stack</string>
-    <string name="package_name">com.blockstack.game</string>
-    <string name="custom_url_scheme">com.blockstack.game</string>
+    <string name="app_name">Blocks Stack</string>
+    <string name="title_activity_main">Blocks Stack</string>
+    <string name="package_name">com.blocksstack.game</string>
+    <string name="custom_url_scheme">com.blocksstack.game</string>
 </resources>
