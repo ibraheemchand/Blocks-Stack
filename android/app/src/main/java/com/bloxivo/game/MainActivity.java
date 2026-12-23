@@ -1,4 +1,4 @@
-package com.blockstack.game;
+package com.bloxivo.game;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
