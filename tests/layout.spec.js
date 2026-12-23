@@ -109,6 +109,11 @@ const setBest = (game, n) => game.page.evaluate(n => { best = n; render(); }, n)
 const SCREENS = [
   ['home', game => game.open()],
   ['home-best', game => setBest(game, 9999)],
+  ['skins-in-use', async game => { await game.setCoins(0); await game.tap('openSkins'); }],
+  ['skins-locked', game => game.tap('skin-gold')],
+  ['skins-can-unlock', game => game.setCoins(99999)],
+  ['skins-unlocked', async game => { await game.tap('skinAction'); await game.tap('skin-classic'); }],
+  ['home-coins', async game => { await game.tap('skinsBack'); await game.setCoins(99999); }],
   ['settings', game => game.tap('settings')],
   ['playing', async game => { await game.tap('resume'); await setBest(game, 0); await game.tap('play'); }],
   ['callout', async game => { await game.drop(0); await holdCallout(game); }],

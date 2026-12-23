@@ -45,8 +45,16 @@
   .btn:active { transform: translateY(3px); }
   :focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; box-shadow: 0 0 0 3px var(--white); }
 
+  .btn:disabled { color: #47597a; background: #dde7ef; box-shadow: none; transform: none; cursor: default; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pair .btn { padding: 0 8px; }
+  .coins { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .coins svg { width: 18px; height: 18px; flex: none; }
+  #home .coins { position: absolute; top: var(--top); right: max(24px, env(safe-area-inset-right)); }
+
   /* Playing */
   .hud { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+  .tally { display: grid; justify-items: start; gap: 4px; }
   .hud .best { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .icon-btn { width: 52px; min-height: 52px; padding: 0; display: grid; place-items: center; }
   .number { font-size: min(104px, 19vh); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -58,9 +66,29 @@
   /* Game over */
   #over h2 { margin-top: 3vh; }
   #over .number { margin-top: 4px; }
-  .stats { margin-top: 12px; display: flex; gap: 32px; }
+  .stats { margin-top: 12px; display: flex; gap: 24px; }
   .stats dt { font-size: 15px; font-weight: 600; }
   .stats dd { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* Skins */
+  #skins { pointer-events: auto; overflow: auto; touch-action: pan-y; color: var(--navy); background: #bfe5f5; }
+  .bar { width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .bar .coins { justify-self: end; }
+  #skinList {
+    width: 100%; max-width: 420px; margin: 20px 0; display: grid; gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  }
+  .skin {
+    min-height: clamp(88px, 15vh, 130px); padding: 0 8px; border: 3px solid transparent; border-radius: 16px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; text-align: left;
+    font: inherit; color: var(--navy); background: #fff;
+  }
+  .skin[aria-pressed="true"] { border-color: var(--navy); }
+  .skin > svg { width: 44px; height: 66px; flex: none; }
+  .skin b { display: block; font-size: 17px; font-weight: 800; }
+  .skin .state { display: block; margin-top: 4px; font-size: 15px; font-weight: 600; }
+  .skin .coins { margin-top: 4px; font-size: 15px; }
+  #skinAction { font-size: 20px; padding: 0 12px; }
 
   /* Pause and settings */
   dialog {
@@ -103,19 +131,30 @@
 <body>
 <canvas id="game" aria-hidden="true"></canvas>
 
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="coin" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="#9a6a00"/><circle cx="9" cy="9" r="6.8" fill="#ffc933"/><rect x="7.6" y="5" width="2.8" height="8" rx="1" fill="#9a6a00"/></symbol>
+</svg>
+
 <main>
   <section id="home" class="screen">
     <h1>Block<br>Stack</h1>
     <p id="homeNote" class="note"></p>
+    <p class="coins" role="img"><svg><use href="#coin"/></svg><span class="coin-count"></span></p>
     <div class="actions">
       <button id="play" class="btn primary" type="button">Play</button>
-      <button id="settings" class="btn" type="button">Settings</button>
+      <div class="pair">
+        <button id="openSkins" class="btn" type="button">Skins</button>
+        <button id="settings" class="btn" type="button">Settings</button>
+      </div>
     </div>
   </section>
 
   <section id="hud" class="screen" aria-label="Game" hidden>
     <div class="hud">
-      <span id="hudBest" class="best"></span>
+      <div class="tally">
+        <span id="hudBest" class="best"></span>
+        <span class="coins" role="img"><svg><use href="#coin"/></svg><span class="coin-count"></span></span>
+      </div>
       <button id="pause" class="btn icon-btn" type="button" aria-label="Pause">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="16" rx="1.5"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg>
       </button>
@@ -130,10 +169,25 @@
     <dl class="stats">
       <div><dt>Best</dt><dd id="overBest"></dd></div>
       <div><dt>Perfect drops</dt><dd id="overPerfect"></dd></div>
+      <div><dt>Coins</dt><dd id="overCoins"></dd></div>
     </dl>
     <div class="actions">
       <button id="again" class="btn primary" type="button">Play again</button>
       <button id="overHome" class="btn" type="button">Home</button>
+    </div>
+  </section>
+
+  <section id="skins" class="screen" aria-labelledby="skinsTitle" hidden>
+    <div class="bar">
+      <button id="skinsBack" class="btn icon-btn" type="button" aria-label="Back to home">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg>
+      </button>
+      <h2 id="skinsTitle">Skins</h2>
+      <span class="coins" role="img"><svg><use href="#coin"/></svg><span class="coin-count"></span></span>
+    </div>
+    <div id="skinList"></div>
+    <div class="actions">
+      <button id="skinAction" class="btn primary" type="button"></button>
     </div>
   </section>
 </main>
@@ -166,6 +220,15 @@ const COMBO_TO_GROW = 3;    // perfect drops in a row before the block grows
 const GROW = 8;
 const BLOCK_COLORS = ['#ee5a43', '#f58a3c', '#f4bd3f', '#48b286', '#2797ae', '#4b6fd1', '#d65f92'];
 const LEVELS_PER_COLOR = 6;
+const COINS_PER_PERFECT = 1;
+const SKINS = [             // price is in coins. Never change an id: phones remember it
+  { id: 'classic', name: 'Classic', price: 0,   colors: BLOCK_COLORS },
+  { id: 'candy',   name: 'Candy',   price: 20,  colors: ['#f0609a', '#f9a8c6', '#fff0dc', '#86d8c3', '#b48ae0'] },
+  { id: 'ocean',   name: 'Ocean',   price: 40,  colors: ['#1f6fb5', '#2a9fc4', '#3cc4b8', '#a5e3d6', '#5a86dc'] },
+  { id: 'forest',  name: 'Forest',  price: 75,  colors: ['#3f8f4f', '#86b84c', '#d9c65a', '#b0713c', '#5fa383'] },
+  { id: 'lava',    name: 'Lava',    price: 120, colors: ['#64434f', '#9c2f30', '#e64b2e', '#f8963a', '#ffd55c'] },
+  { id: 'gold',    name: 'Gold',    price: 200, colors: ['#d1861c', '#f2b32c', '#ffdc73', '#fff1c2', '#eaa127'] },
+];
 const SKIES = [             // the sky changes as the tower climbs
   { from: 0,  color: '#bfe5f5', ink: '#13284a', cloud: '#ffffff' },
   { from: 15, color: '#ffc3a0', ink: '#13284a', cloud: '#ffe3d1' },
@@ -177,12 +240,17 @@ const canvas = $('game'), ctx = canvas.getContext('2d'), menu = $('menu');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 let W = 0, H = 0, scale = 1, zoom = 1;
-let state = 'home';         // home | play | paused | over
+let state = 'home';         // home | skins | play | paused | over
 let tower = [], current = null, pieces = [], rings = [];
 let score = 0, combo = 0, perfects = 0, camera = 0, overAt = 0;
 let best = Number(load('stack-best')) || 0;
 let soundOn = load('stack-muted') !== '1';
 let vibrationOn = load('stack-vibration') !== '0';
+let coins = Math.max(0, Math.floor(Number(load('stack-coins')) || 0));
+const saved = (load('stack-skins') || '').split(',');
+let owned = SKINS.filter(s => !s.price || saved.includes(s.id)).map(s => s.id);
+let skin = SKINS.find(s => s.id === load('stack-skin') && owned.includes(s.id)) || SKINS[0];
+let picked = skin;          // the one tapped on the Skins screen, not used until confirmed
 
 function load(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function save(key, value) { try { localStorage.setItem(key, value); } catch {} }
@@ -191,8 +259,9 @@ function save(key, value) { try { localStorage.setItem(key, value); } catch {} }
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const css = c => `rgb(${c.map(Math.round).join(' ')})`;
-const ramp = BLOCK_COLORS.map(rgb), WHITE = [255, 255, 255], SHADE = rgb('#13284a');
-function blockColors(level) {
+const WHITE = [255, 255, 255], SHADE = rgb('#13284a');
+for (const s of SKINS) s.ramp = s.colors.map(rgb);
+function blockColors(level, { ramp } = skin) {
   const p = level / LEVELS_PER_COLOR, i = Math.floor(p);
   const base = mix(ramp[i % ramp.length], ramp[(i + 1) % ramp.length], p - i);
   return { top: css(mix(base, WHITE, 0.28)), left: css(base), right: css(mix(base, SHADE, 0.28)) };
@@ -230,7 +299,7 @@ function syncBars() {
 function goBack() {
   if (menu.open) menu.close();              // resumes the game, or closes Settings
   else if (state === 'home') app.exitApp();
-  else if (state === 'over') goHome();
+  else if (state === 'over' || state === 'skins') goHome();
   else openMenu();
 }
 function leave() {                          // the game went to the background
@@ -289,6 +358,7 @@ function drop() {
     b[axis] = top[axis];
     combo++;
     perfects++;
+    addCoins(COINS_PER_PERFECT);
     const before = b[size];
     if (combo >= COMBO_TO_GROW) b[size] = Math.min(BASE_SIZE, before + GROW);
     rings.push({ x: b.x, z: b.z, w: b.w, d: b.d, level: b.level, age: 0 });
@@ -324,6 +394,64 @@ function gameOver() {
   setState('over');
 }
 
+// ---- Coins and skins ----
+function addCoins(n) {                      // saved at once, so quitting a run never loses coins
+  coins += n;
+  save('stack-coins', coins);
+}
+function openSkins() {
+  picked = skin;
+  setState('skins');
+}
+function useSkin() {                        // the yellow button: unlocks the picked skin if needed, then uses it
+  if (!owned.includes(picked.id)) {
+    if (coins < picked.price) return;
+    owned.push(picked.id);
+    save('stack-skins', owned.join(','));
+    addCoins(-picked.price);
+    tone(660, 0.4);
+    buzz(30);
+  }
+  skin = picked;
+  save('stack-skin', skin.id);
+  render();
+}
+function skinPicture(s) {                   // four small blocks, one for each of the first colours
+  const block = i => {
+    const y = 60 - i * 12, c = blockColors(i * LEVELS_PER_COLOR, s);
+    const side = (points, fill) => `<path d="M${points}z" fill="${fill}"/>`;
+    return side(`0 ${y - 12}l22 12v12l-22-12`, c.left) + side(`44 ${y - 12}l-22 12v12l22-12`, c.right)
+      + side(`22 ${y - 24}l22 12-22 12-22-12`, c.top);
+  };
+  return `<svg viewBox="0 0 44 72" aria-hidden="true">${[0, 1, 2, 3].map(block).join('')}</svg>`;
+}
+for (const s of SKINS) {
+  const card = document.createElement('button');
+  card.id = `skin-${s.id}`;
+  card.className = 'skin';
+  card.type = 'button';
+  card.innerHTML = `${skinPicture(s)}<span><b>${s.name}</b><span class="state"></span>
+    <span class="coins"><svg aria-hidden="true"><use href="#coin"/></svg>${s.price}</span></span>`;
+  card.addEventListener('click', () => { picked = s; render(); });
+  $('skinList').append(card);
+}
+function renderSkins() {
+  for (const s of SKINS) {
+    const card = $(`skin-${s.id}`), has = owned.includes(s.id), label = s === skin ? 'In use' : 'Owned';
+    card.setAttribute('aria-pressed', s === picked);
+    card.setAttribute('aria-label', `${s.name}, ${has ? label : `${s.price} coins`}`);
+    card.querySelector('.state').textContent = label;
+    card.querySelector('.state').hidden = !has;
+    card.querySelector('.coins').hidden = has;
+  }
+  const missing = owned.includes(picked.id) ? 0 : picked.price - coins;
+  $('skinAction').disabled = picked === skin || missing > 0;
+  $('skinAction').textContent = picked === skin ? 'In use'
+    : owned.includes(picked.id) ? 'Use this skin'
+    : missing > 0 ? `${missing} more ${missing === 1 ? 'coin' : 'coins'} needed`
+    : `Unlock for ${picked.price} coins`;
+}
+
 // ---- Interface ----
 function setState(next) {
   state = next;
@@ -334,11 +462,18 @@ function render() {
   $('home').hidden = state !== 'home';
   $('hud').hidden = state !== 'play' && state !== 'paused';
   $('over').hidden = state !== 'over';
+  $('skins').hidden = state !== 'skins';
   $('homeNote').textContent = best ? `Best ${best}` : 'Tap to drop each block on the tower';
   $('hudBest').textContent = best ? `Best ${best}` : '';
   $('score').textContent = $('overScore').textContent = score;
   $('overBest').textContent = best;
   $('overPerfect').textContent = perfects;
+  $('overCoins').textContent = coins;
+  for (const el of document.querySelectorAll('.coin-count')) {
+    el.textContent = coins;
+    el.parentElement.setAttribute('aria-label', coins === 1 ? '1 coin' : `${coins} coins`);
+  }
+  renderSkins();
   $('sound').setAttribute('aria-checked', soundOn);
   $('vibration').setAttribute('aria-checked', vibrationOn);
   document.documentElement.style.setProperty('--ink', skyNow().ink);
@@ -359,7 +494,7 @@ function callout(text) {
 }
 
 function openMenu() {
-  if (menu.open || state === 'over') return;
+  if (menu.open || state === 'over' || state === 'skins') return;
   const playing = state !== 'home';
   if (playing) setState('paused');
   $('menuTitle').textContent = playing ? 'Paused' : 'Settings';
@@ -378,6 +513,9 @@ menu.addEventListener('close', () => {
 $('play').addEventListener('click', start);
 $('again').addEventListener('click', start);
 $('overHome').addEventListener('click', () => { if (!tooSoon()) goHome(); });
+$('openSkins').addEventListener('click', openSkins);
+$('skinsBack').addEventListener('click', goHome);
+$('skinAction').addEventListener('click', useSkin);
 $('settings').addEventListener('click', openMenu);
 $('pause').addEventListener('click', openMenu);
 $('resume').addEventListener('click', () => menu.close());
@@ -398,6 +536,10 @@ $('vibration').addEventListener('click', () => {
 
 canvas.addEventListener('pointerdown', e => { if (e.isPrimary && state === 'play') drop(); });
 document.addEventListener('keydown', e => {
+  if (state === 'skins') {
+    if (e.code === 'Escape') goHome();
+    return;
+  }
   if (e.repeat || menu.open || state === 'paused' || e.target.closest('button')) return;
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
@@ -440,7 +582,7 @@ function step(dt) {
   const over = state === 'over';
   const height = tower.length * BLOCK_H * scale;
   const zoomTo = over ? Math.max(0.12, Math.min(1, H * 0.24 / height)) : 1;
-  const cameraTo = over || state === 'home' ? 0 : Math.max(0, tower.length - 4) * BLOCK_H;
+  const cameraTo = over || state === 'home' || state === 'skins' ? 0 : Math.max(0, tower.length - 4) * BLOCK_H;
   zoom += (zoomTo - zoom) * ease(4);
   camera += (cameraTo - camera) * ease(over ? 4 : 6);
 }

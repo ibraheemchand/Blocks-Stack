@@ -20,7 +20,7 @@ test('name and ID are the same everywhere', () => {
   expect(strings).toContain('<string name="title_activity_main">Block Stack</string>');
   expect(strings).toContain(`<string name="package_name">${id}</string>`);
   expect(strings).toContain(`<string name="custom_url_scheme">${id}</string>`);
-  const code = readdirSync(java, { recursive: true }).filter(f => f.endsWith('.java'));
+  const code = readdirSync(java, { recursive: true }).filter(f => f.endsWith('.java')).map(f => f.replaceAll('\\', '/'));
   expect(code).toEqual([`${id.replaceAll('.', '/')}/MainActivity.java`]);
   expect(read(`${java}/${code[0]}`)).toMatch(new RegExp(`^package ${id.replaceAll('.', '\\.')};`));
 });
