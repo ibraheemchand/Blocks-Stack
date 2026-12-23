@@ -82,6 +82,7 @@ The first request mentioned a file called PROMPT.md. **It does not exist**, and 
 3. **Pause can be lost.** If the game goes to the background in the short moment while the pause panel is closing, it resumes in the background.
 4. **The game freezes on old web engines.** Drawing clouds uses `roundRect`, which needs Chrome 99. Without it, drawing stops for good.
 5. **Side and panel edges.** The left and right screen edges, and the pause panel, ignore the phone's safe areas.
+6. **Space can lose the game.** Space or Enter in the instant the pause panel closes started a new game. (Found while coding.)
 
 Changes needed only for the app: sound is stopped in the background, text size is fixed, and status bar icons change colour with the sky.
 
