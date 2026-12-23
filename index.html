@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe5f5">
+<title>Block Stack</title>
+<style>
+  :root {
+    --navy: #13284a; --yellow: #ffc933; --yellow-edge: #c98f00;
+    --white: #fff; --white-edge: #aebccd; --ink: var(--navy);
+    --top: calc(env(safe-area-inset-top) + 16px);
+    --bottom: calc(env(safe-area-inset-bottom) + 28px);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; background: #bfe5f5; }
+  body {
+    font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink); user-select: none; -webkit-user-select: none;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Screens sit over the canvas; only their buttons take taps */
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    padding: var(--top) 24px var(--bottom); text-align: center; pointer-events: none;
+  }
+  .screen button { pointer-events: auto; }
+  .actions { margin-top: auto; width: 100%; max-width: 300px; display: grid; gap: 16px; }
+
+  h1 { margin-top: 5vh; font-size: min(76px, 13vh, 20vw); font-weight: 900; line-height: .95; }
+  h2 { font-size: 28px; font-weight: 800; text-wrap: balance; }
+  .note { margin-top: 12px; font-size: 18px; font-weight: 600; text-wrap: pretty; }
+
+  .btn {
+    min-height: 56px; padding: 0 24px; border: 0; border-radius: 16px; cursor: pointer;
+    font: inherit; font-size: 19px; font-weight: 700; color: var(--navy);
+    background: var(--white); box-shadow: 0 5px 0 var(--white-edge);
+    transition: transform 80ms ease-out;
+  }
+  .btn.primary { min-height: 68px; font-size: 24px; font-weight: 800; background: var(--yellow); box-shadow: 0 6px 0 var(--yellow-edge); }
+  .btn:active { transform: translateY(3px); }
+  :focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; box-shadow: 0 0 0 3px var(--white); }
+
+  /* Playing */
+  .hud { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+  .hud .best { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .icon-btn { width: 52px; min-height: 52px; padding: 0; display: grid; place-items: center; }
+  .number { font-size: min(104px, 19vh); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  #callout {
+    margin-top: 8px; padding: 8px 16px; border-radius: 12px; opacity: 0;
+    background: var(--navy); color: #fff; font-size: 17px; font-weight: 700;
+  }
+
+  /* Game over */
+  #over h2 { margin-top: 3vh; }
+  #over .number { margin-top: 4px; }
+  .stats { margin-top: 12px; display: flex; gap: 32px; }
+  .stats dt { font-size: 15px; font-weight: 600; }
+  .stats dd { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* Pause and settings */
+  dialog {
+    margin: auto; width: min(340px, calc(100vw - 40px)); max-height: calc(100dvh - 32px); overflow: auto;
+    padding: 24px; border: 0; border-radius: 24px; color: var(--navy); background: #fff;
+  }
+  dialog::backdrop { background: rgba(10, 22, 44, .6); }
+  dialog h2 { text-align: center; }
+  .toggles { margin: 16px 0 24px; }
+  .toggle {
+    width: 100%; min-height: 56px; padding: 0; border: 0; background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    font: inherit; font-size: 18px; font-weight: 600; color: inherit;
+  }
+  .toggle + .toggle { border-top: 1px solid #dbe3ec; }
+  .toggle i { width: 54px; height: 32px; padding: 4px; border-radius: 16px; background: #71829a; }
+  .toggle i::after {
+    content: ""; display: block; width: 24px; height: 24px; border-radius: 12px; background: #fff;
+    transition: transform 120ms ease-out;
+  }
+  .toggle[aria-checked="true"] i { background: #137a55; }
+  .toggle[aria-checked="true"] i::after { transform: translateX(22px); }
+  dialog .actions { max-width: none; }
+  dialog .btn:not(.primary) { background: #e8eef5; }
+
+  /* Phone held sideways: text left, tower centre, buttons right */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #home, #over {
+      display: grid; grid-template-columns: 1fr 1fr; column-gap: 200px;
+      align-content: center; justify-items: center;
+    }
+    #home h1, #over h2 { margin-top: 0; }
+    #home .actions, #over .actions { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="game" aria-hidden="true"></canvas>
+
+<main>
+  <section id="home" class="screen">
+    <h1>Block<br>Stack</h1>
+    <p id="homeNote" class="note"></p>
+    <div class="actions">
+      <button id="play" class="btn primary" type="button">Play</button>
+      <button id="settings" class="btn" type="button">Settings</button>
+    </div>
+  </section>
+
+  <section id="hud" class="screen" aria-label="Game" hidden>
+    <div class="hud">
+      <span id="hudBest" class="best"></span>
+      <button id="pause" class="btn icon-btn" type="button" aria-label="Pause">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="16" rx="1.5"/><rect x="12" y="2" width="5" height="16" rx="1.5"/></svg>
+      </button>
+    </div>
+    <div id="score" class="number">0</div>
+    <div id="callout" role="status"></div>
+  </section>
+
+  <section id="over" class="screen" hidden>
+    <h2 id="overTitle"></h2>
+    <div id="overScore" class="number"></div>
+    <dl class="stats">
+      <div><dt>Best</dt><dd id="overBest"></dd></div>
+      <div><dt>Perfect drops</dt><dd id="overPerfect"></dd></div>
+    </dl>
+    <div class="actions">
+      <button id="again" class="btn primary" type="button">Play again</button>
+      <button id="overHome" class="btn" type="button">Home</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="menu" aria-labelledby="menuTitle">
+  <h2 id="menuTitle"></h2>
+  <div class="toggles">
+    <button id="sound" class="toggle" type="button" role="switch">Sound<i aria-hidden="true"></i></button>
+    <button id="vibration" class="toggle" type="button" role="switch">Vibration<i aria-hidden="true"></i></button>
+  </div>
+  <div class="actions">
+    <button id="resume" class="btn primary" type="button"></button>
+    <button id="restart" class="btn" type="button">Restart</button>
+    <button id="quit" class="btn" type="button">Quit to home</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+// ---- Easy things to tweak ----
+const BASE_SIZE = 100;      // width of the first block
+const BLOCK_H = 24;         // block height
+const START_SPEED = 130;    // how fast blocks slide at the beginning
+const SPEED_GAIN = 3.5;     // extra speed per block
+const MAX_SPEED = 330;
+const TRAVEL = 145;         // how far blocks slide from the centre
+const PERFECT = 4;          // how close counts as a perfect drop
+const COMBO_TO_GROW = 3;    // perfect drops in a row before the block grows
+const GROW = 8;
+const BLOCK_COLORS = ['#ee5a43', '#f58a3c', '#f4bd3f', '#48b286', '#2797ae', '#4b6fd1', '#d65f92'];
+const LEVELS_PER_COLOR = 6;
+const SKIES = [             // the sky changes as the tower climbs
+  { from: 0,  color: '#bfe5f5', ink: '#13284a', cloud: '#ffffff' },
+  { from: 15, color: '#ffc3a0', ink: '#13284a', cloud: '#ffe3d1' },
+  { from: 30, color: '#182c52', ink: '#ffffff', cloud: '#2b4270' },
+];
+
+const $ = id => document.getElementById(id);
+const canvas = $('game'), ctx = canvas.getContext('2d'), menu = $('menu');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+let W = 0, H = 0, scale = 1, zoom = 1;
+let state = 'home';         // home | play | paused | over
+let tower = [], current = null, pieces = [], rings = [];
+let score = 0, combo = 0, perfects = 0, camera = 0, overAt = 0;
+let best = Number(load('stack-best')) || 0;
+let soundOn = load('stack-muted') !== '1';
+let vibrationOn = load('stack-vibration') !== '0';
+
+function load(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function save(key, value) { try { localStorage.setItem(key, value); } catch {} }
+
+// ---- Colour ----
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = c => `rgb(${c.map(Math.round).join(' ')})`;
+const ramp = BLOCK_COLORS.map(rgb), WHITE = [255, 255, 255], SHADE = rgb('#13284a');
+function blockColors(level) {
+  const p = level / LEVELS_PER_COLOR, i = Math.floor(p);
+  const base = mix(ramp[i % ramp.length], ramp[(i + 1) % ramp.length], p - i);
+  return { top: css(mix(base, WHITE, 0.28)), left: css(base), right: css(mix(base, SHADE, 0.28)) };
+}
+const skyNow = () => SKIES.filter(s => score >= s.from).pop();
+let skyColor = rgb(SKIES[0].color), cloudColor = rgb(SKIES[0].cloud);
+
+// ---- Sound and vibration ----
+let audio = null;
+function tone(freq, length, type = 'sine', volume = 0.15) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + length);
+  } catch {}
+}
+function buzz(ms) { if (vibrationOn && navigator.vibrate) navigator.vibrate(ms); }
+
+// ---- Game rules ----
+function reset() {
+  tower = [{ x: 0, z: 0, w: BASE_SIZE, d: BASE_SIZE, level: 0 }];
+  current = null;
+  pieces = [];
+  rings = [];
+  score = combo = perfects = camera = 0;
+  zoom = 1;
+}
+
+function goHome() {
+  reset();
+  // A small sample tower for the home screen
+  [[0, 0, 100, 88], [4, 0, 92, 88], [4, -5, 92, 78], [-3, -5, 78, 78], [-3, 2, 78, 64]]
+    .forEach(([x, z, w, d], i) => tower.push({ x, z, w, d, level: i + 1 }));
+  setState('home');
+}
+
+function spawn() {
+  const top = tower[tower.length - 1];
+  const axis = tower.length % 2 ? 'x' : 'z';
+  current = { x: top.x, z: top.z, w: top.w, d: top.d, level: top.level + 1, axis, dir: 1 };
+  current[axis] = -TRAVEL;
+}
+
+function start() {
+  if (state === 'over' && performance.now() - overAt < 450) return;   // ignore a leftover fast tap
+  reset();
+  spawn();
+  $('callout').getAnimations().forEach(a => a.cancel());
+  tone(330, 0.15);
+  setState('play');
+}
+
+function drop() {
+  const top = tower[tower.length - 1], b = current;
+  const axis = b.axis, size = axis === 'x' ? 'w' : 'd';
+  const offset = b[axis] - top[axis];
+  const overlap = top[size] - Math.abs(offset);
+
+  if (overlap <= 0) {
+    pieces.push({ ...b, vy: 0, y: b.level * BLOCK_H, push: 0, behind: offset < 0 });
+    gameOver();
+    return;
+  }
+
+  if (Math.abs(offset) <= PERFECT) {
+    b[axis] = top[axis];
+    combo++;
+    perfects++;
+    const before = b[size];
+    if (combo >= COMBO_TO_GROW) b[size] = Math.min(BASE_SIZE, before + GROW);
+    rings.push({ x: b.x, z: b.z, w: b.w, d: b.d, level: b.level, age: 0 });
+    callout((combo > 1 ? `Perfect ×${combo}` : 'Perfect') + (b[size] > before ? ', block grows' : ''));
+    tone(440 * Math.pow(2, Math.min(combo, 12) / 12), 0.35);
+    buzz(15);
+  } else {
+    combo = 0;
+    const side = Math.sign(offset), cut = Math.abs(offset);
+    b[size] = overlap;
+    b[axis] = top[axis] + offset / 2;
+    const piece = { ...b, vy: 0, y: b.level * BLOCK_H, push: side * 45, behind: side < 0 };
+    piece[size] = cut;
+    piece[axis] = b[axis] + side * (overlap + cut) / 2;
+    pieces.push(piece);
+    tone(180, 0.12, 'triangle', 0.25);
+  }
+
+  tower.push(b);
+  score++;
+  spawn();
+  render();
+}
+
+function gameOver() {
+  const isBest = score > best;
+  if (isBest) { best = score; save('stack-best', best); }
+  current = null;
+  overAt = performance.now();
+  $('overTitle').textContent = isBest ? 'New best!' : 'Game over';
+  tone(110, 0.6, 'sawtooth', 0.12);
+  buzz(120);
+  setState('over');
+}
+
+// ---- Interface ----
+function setState(next) {
+  state = next;
+  render();
+}
+
+function render() {
+  $('home').hidden = state !== 'home';
+  $('hud').hidden = state !== 'play' && state !== 'paused';
+  $('over').hidden = state !== 'over';
+  $('homeNote').textContent = best ? `Best ${best}` : 'Tap to drop each block on the tower';
+  $('hudBest').textContent = best ? `Best ${best}` : '';
+  $('score').textContent = $('overScore').textContent = score;
+  $('overBest').textContent = best;
+  $('overPerfect').textContent = perfects;
+  $('sound').setAttribute('aria-checked', soundOn);
+  $('vibration').setAttribute('aria-checked', vibrationOn);
+  document.documentElement.style.setProperty('--ink', skyNow().ink);
+}
+
+function callout(text) {
+  const el = $('callout');
+  el.textContent = text;
+  el.getAnimations().forEach(a => a.cancel());
+  const rise = calm.matches ? 'none' : 'translateY(8px)';
+  el.animate([
+    { opacity: 0, transform: rise },
+    { opacity: 1, transform: 'none', offset: 0.15 },
+    { opacity: 1, transform: 'none', offset: 0.8 },
+    { opacity: 0, transform: 'none' },
+  ], { duration: 1000, easing: 'ease-out' });
+}
+
+function openMenu() {
+  const playing = state === 'play';
+  if (menu.open || (!playing && state !== 'home')) return;
+  if (playing) setState('paused');
+  $('menuTitle').textContent = playing ? 'Paused' : 'Settings';
+  $('resume').textContent = playing ? 'Resume' : 'Done';
+  $('restart').hidden = $('quit').hidden = !playing;
+  menu.showModal();
+  $('resume').focus({ focusVisible: false });
+}
+// Covers the Resume button, Escape and the Android back button
+menu.addEventListener('close', () => { if (state === 'paused') setState('play'); });
+
+$('play').addEventListener('click', start);
+$('again').addEventListener('click', start);
+$('overHome').addEventListener('click', goHome);
+$('settings').addEventListener('click', openMenu);
+$('pause').addEventListener('click', openMenu);
+$('resume').addEventListener('click', () => menu.close());
+$('restart').addEventListener('click', () => { start(); menu.close(); });
+$('quit').addEventListener('click', () => { goHome(); menu.close(); });
+$('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  save('stack-muted', soundOn ? '0' : '1');
+  tone(520, 0.15);
+  render();
+});
+$('vibration').addEventListener('click', () => {
+  vibrationOn = !vibrationOn;
+  save('stack-vibration', vibrationOn ? '1' : '0');
+  buzz(30);
+  render();
+});
+
+canvas.addEventListener('pointerdown', e => { if (e.isPrimary && state === 'play') drop(); });
+document.addEventListener('keydown', e => {
+  if (e.repeat || menu.open || e.target.closest('button')) return;
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    state === 'play' ? drop() : start();
+  } else if (e.code === 'Escape' && state === 'play') {
+    e.preventDefault();
+    openMenu();
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') openMenu(); });
+
+// ---- Movement ----
+function step(dt) {
+  const ease = rate => calm.matches ? 1 : Math.min(1, dt * rate);
+  skyColor = mix(skyColor, rgb(skyNow().color), ease(3));
+  cloudColor = mix(cloudColor, rgb(skyNow().cloud), ease(3));
+  if (state === 'paused') return;
+
+  if (current) {
+    const speed = Math.min(MAX_SPEED, START_SPEED + score * SPEED_GAIN);
+    const axis = current.axis;
+    current[axis] += current.dir * speed * dt;
+    if (Math.abs(current[axis]) >= TRAVEL) {
+      current[axis] = Math.sign(current[axis]) * TRAVEL;
+      current.dir = -Math.sign(current[axis]);
+    }
+  }
+  for (const p of pieces) {
+    p.vy -= 700 * dt;
+    p.y += p.vy * dt;
+    p[p.axis] += p.push * dt;
+  }
+  pieces = pieces.filter(p => p.y > camera - 900 / zoom);
+  for (const r of rings) r.age += dt * 2;
+  rings = rings.filter(r => r.age < 1);
+
+  // After a run, pull back to show the whole tower
+  const over = state === 'over';
+  const height = tower.length * BLOCK_H * scale;
+  const zoomTo = over ? Math.max(0.12, Math.min(1, H * 0.24 / height)) : 1;
+  const cameraTo = over || state === 'home' ? 0 : Math.max(0, tower.length - 4) * BLOCK_H;
+  zoom += (zoomTo - zoom) * ease(4);
+  camera += (cameraTo - camera) * ease(over ? 4 : 6);
+}
+
+// ---- Drawing ----
+function project(x, y, z) {
+  const s = scale * zoom;
+  return [W / 2 + (x - z) * 0.866 * s, H * 0.7 + ((x + z) * 0.5 - (y - camera)) * s];
+}
+function path(points) {
+  ctx.beginPath();
+  points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.closePath();
+}
+function face(points, color) {
+  path(points);
+  ctx.fillStyle = ctx.strokeStyle = color;
+  ctx.lineWidth = 0.7;
+  ctx.fill();
+  ctx.stroke();
+}
+function drawBlock(b, y = b.level * BLOCK_H, height = BLOCK_H) {
+  const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2;
+  const y1 = y + BLOCK_H, y0 = y1 - height, color = blockColors(b.level);
+  face([project(x0, y1, z1), project(x1, y1, z1), project(x1, y0, z1), project(x0, y0, z1)], color.left);
+  face([project(x1, y1, z0), project(x1, y1, z1), project(x1, y0, z1), project(x1, y0, z0)], color.right);
+  face([project(x0, y1, z0), project(x1, y1, z0), project(x1, y1, z1), project(x0, y1, z1)], color.top);
+}
+const CLOUDS = [[0.1, 0.36, 1], [0.86, 0.5, 0.8], [0.2, 0.74, 0.7], [0.92, 0.95, 1.1]];
+function drawClouds() {
+  ctx.fillStyle = css(cloudColor);
+  const span = H * 1.3;
+  for (const [cx, cy, size] of CLOUDS) {
+    const s = size * scale, x = cx * W, y = (cy * H + camera * scale * 0.35) % span - H * 0.1;
+    ctx.beginPath();
+    ctx.roundRect(x - 50 * s, y, 100 * s, 24 * s, 12 * s);
+    ctx.roundRect(x - 26 * s, y - 17 * s, 54 * s, 36 * s, 17 * s);
+    ctx.fill();
+  }
+}
+function draw() {
+  ctx.fillStyle = css(skyColor);
+  ctx.fillRect(0, 0, W, H);
+  drawClouds();
+
+  for (const p of pieces) if (p.behind) drawBlock(p, p.y);
+  for (const b of tower) {
+    if (b.level === 0) drawBlock(b, 0, 4000);
+    else if (b.level * BLOCK_H > camera - H / (scale * zoom)) drawBlock(b);
+  }
+  if (current) drawBlock(current);
+  for (const p of pieces) if (!p.behind) drawBlock(p, p.y);
+
+  for (const r of rings) {
+    const grow = calm.matches ? 4 : 4 + r.age * 22, y = r.level * BLOCK_H;
+    const a = r.w / 2 + grow, c = r.d / 2 + grow;
+    path([[-a, -c], [a, -c], [a, c], [-a, c]].map(([x, z]) => project(r.x + x, y, r.z + z)));
+    ctx.strokeStyle = `rgba(255,255,255,${1 - r.age})`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  scale = Math.min(W / 300, H / 520);
+}
+addEventListener('resize', resize);
+
+let last = performance.now();
+function frame(now) {
+  step(Math.min(0.033, Math.max(0, (now - last) / 1000)));
+  last = now;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+resize();
+goHome();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
