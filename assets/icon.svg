@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- The app icon. After changing it, run: npm run icons
+       Keep the blocks inside a circle of 66 in the middle, because phones cut the corners off.
+       data-alpha is how solid each face is in the one-colour version of the icon. -->
+  <rect width="108" height="108" fill="#bfe5f5"/>
+  <path data-alpha="0.8" fill="#2797ae" d="M31.5,57.5L54,70.5L54,80.5L31.5,67.5Z"/>
+  <path data-alpha="0.6" fill="#217892" d="M76.5,57.5L54,70.5L54,80.5L76.5,67.5Z"/>
+  <path data-alpha="0.65" fill="#f4bd3f" d="M31.5,47.5L54,60.5L54,70.5L31.5,57.5Z"/>
+  <path data-alpha="0.45" fill="#b59342" d="M76.5,47.5L54,60.5L54,70.5L76.5,57.5Z"/>
+  <path data-alpha="0.9" fill="#f7cf75" d="M31.5,47.5L36.7,44.5L36.7,47.5L54,57.5L71.3,47.5L71.3,44.5L76.5,47.5L54,60.5Z"/>
+  <path data-alpha="0.8" fill="#ee5a43" d="M36.7,37.5L54,47.5L54,57.5L36.7,47.5Z"/>
+  <path data-alpha="0.6" fill="#b14c45" d="M71.3,37.5L54,47.5L54,57.5L71.3,47.5Z"/>
+  <path data-alpha="1" fill="#f38878" d="M54,27.5L71.3,37.5L54,47.5L36.7,37.5Z"/>
+</svg>
