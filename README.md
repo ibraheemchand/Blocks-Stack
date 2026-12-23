@@ -46,6 +46,30 @@ npx cap open android
 
 Press the green Run button in Android Studio. Run `npm run sync` again each time you change `index.html`.
 
+## Release a new version
+
+Release builds are signed with one permanent key. Android only installs an update over the old app when the key is the same, so players keep their coins and best score.
+
+**Once, before the first signed release:**
+
+1. In a terminal, in this folder, run:
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts/make-signing-key.ps1
+   ```
+   Choose a long password with only English letters and numbers. The key is saved in `BlockStack-signing` in your user folder, and copied so that you can paste it.
+2. On GitHub, open **Settings > Secrets and variables > Actions** and add two **repository secrets**:
+   - `SIGNING_KEY`: paste what the script copied
+   - `SIGNING_PASSWORD`: the password you chose
+3. **Back up the key file and the password** in two safe places. If you lose them, nobody can ever update the installed game. Never share them or add them to this project.
+
+**For each release:**
+
+1. In `android/app/build.gradle`, raise `versionCode` by 1 and change `versionName`. Merge that into `main`.
+2. On GitHub, open **Actions > Build signed release > Run workflow**, and keep the branch on `main`.
+3. Download **block-stack-release-apk** from the finished run, try it on a phone, then attach it to a new GitHub release.
+
+The test build (`block-stack-debug-apk`) and version 1.0 use other keys. Uninstall them before installing a signed release.
+
 ## Change the icon
 
 Edit `assets/icon.svg`, then run `npm run icons`.

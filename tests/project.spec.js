@@ -87,6 +87,21 @@ test('no packages, built apps, signing files or second copy of the game in Git',
   expect(files.filter(f => /\.html$/.test(f))).toEqual(['index.html']);
 });
 
+test('the signing key and password only come from GitHub secrets', () => {
+  const gradle = read('android/app/build.gradle');
+  expect(gradle).toContain("System.getenv('SIGNING_KEY_FILE')");
+  expect([...gradle.matchAll(/(?:storePassword|keyPassword) (.+)/g)].map(m => m[1]))
+    .toEqual(["System.getenv('SIGNING_PASSWORD')", "System.getenv('SIGNING_PASSWORD')"]);
+  // Pull requests must never see the real key
+  expect(read('.github/workflows/android.yml')).not.toContain('secrets.');
+  const release = read('.github/workflows/release.yml');
+  expect(release).toMatch(/^on:\n  workflow_dispatch:\n\n/m);
+  expect(release).toContain("github.ref == 'refs/heads/main'");
+  const order = ['npm test', 'secrets.SIGNING_KEY', 'assembleRelease', 'check-release.sh', 'upload-artifact'].map(s => release.indexOf(s));
+  expect(Math.min(...order)).toBeGreaterThan(-1);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+
 test('GitHub Actions runs the tests and uploads the APK', () => {
   const steps = read('.github/workflows/android.yml');
   expect(steps).toMatch(/^on:\n  pull_request:\n  workflow_dispatch:\n/m);

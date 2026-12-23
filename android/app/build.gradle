@@ -22,10 +22,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The key and its password come from GitHub secrets, never from this project. See "Release a new version" in README.md
+    def signingKey = System.getenv('SIGNING_KEY_FILE')
+    signingConfigs {
+        release {
+            if (signingKey) {
+                storeFile file(signingKey)
+                storePassword System.getenv('SIGNING_PASSWORD')
+                keyAlias 'block-stack'
+                keyPassword System.getenv('SIGNING_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Off, so the release contains the same code as the test build
+            minifyEnabled false
+            if (signingKey) signingConfig signingConfigs.release
         }
     }
 }
