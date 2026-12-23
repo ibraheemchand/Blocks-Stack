@@ -82,12 +82,14 @@ class Game {
   resize(w, d) {
     return this.page.evaluate(([w, d]) => { reset(); Object.assign(tower[0], { w, d }); spawn(); }, [w, d]);
   }
+  setCoins(n) { return this.page.evaluate(n => { coins = n; save('stack-coins', n); render(); }, n); }
   setScore(n) { return this.page.evaluate(n => { score = n; render(); }, n); }
 
   // ---- Looking ----
   look() {
     return this.page.evaluate(() => structuredClone({
       state, score, combo, perfects, best, tower, current, pieces, rings, camera, zoom, menuOpen: menu.open,
+      coins, owned, skin: skin.id, picked: picked.id,
       top: tower.at(-1),
     }));
   }

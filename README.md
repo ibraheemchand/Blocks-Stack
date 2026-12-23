@@ -8,6 +8,10 @@ The whole game is one file: `index.html`. That is the only copy to edit.
 
 Double-click `index.html`. Nothing needs to be installed.
 
+## Coins and skins
+
+Each perfect drop earns 1 coin. Coins unlock block skins on the Skins screen. To change prices or colours, or add a skin, edit `SKINS` near the top of the script in `index.html`. Don't change the `id` of a skin that is already published, because phones use it to remember what the player owns.
+
 ## Run the tests
 
 You need [Node.js](https://nodejs.org) 24 or newer (this project uses 26). In a terminal, in this folder:
